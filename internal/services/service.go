@@ -33,6 +33,7 @@ type StorageReservation interface {
 	GetReservationsByCheckIn(ctx context.Context, date time.Time) ([]entities.Reservation, error)
 	GetReservationsByCheckOut(ctx context.Context, date time.Time) ([]entities.Reservation, error)
 	GetBookingsForRooms(ctx context.Context, roomNumbers []string) ([]entities.Booking, error)
+	AttachStatuses(ctx context.Context, bookings []entities.Booking) error
 }
 
 type StorageGuest interface {
@@ -552,6 +553,10 @@ func (s *Service) buildBookingsFromReservationInfos(ctx context.Context, infos [
 		}
 
 		bookings = append(bookings, entities.Booking{Guest: *guest, Reservation: *r, ReservationInfo: ri})
+	}
+	// статусы нужны вкладке «Сегодня» (кнопка «Гость заехал»)
+	if err := s.storageReservation.AttachStatuses(ctx, bookings); err != nil {
+		return nil, err
 	}
 	return bookings, nil
 }

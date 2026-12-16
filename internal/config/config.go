@@ -8,6 +8,8 @@ import (
 	"go.uber.org/zap"
 	"gopkg.in/yaml.v3"
 	"os"
+	"time"
+	_ "time/tzdata"
 )
 
 // minSessionSecretLen — минимальная длина ключа подписи сессий в production.
@@ -57,6 +59,8 @@ type ConfigEnv struct {
 	SessionSecret string
 	// SessionSecretGenerated — SESSION_SECRET не задан и ключ сгенерирован случайно (только вне production).
 	SessionSecretGenerated bool
+	// Location — часовой пояс объектов (env APP_TIMEZONE, по умолчанию Asia/Bangkok): по нему считается «сегодня».
+	Location *time.Location
 	//ServerPort    string
 }
 
@@ -85,7 +89,20 @@ func LoadEnv() *ConfigEnv {
 
 	conf.SessionSecret, conf.SessionSecretGenerated = loadSessionSecret(conf.IsProduction)
 
+	conf.Location = loadLocation()
+
 	return conf
+}
+
+// loadLocation читает APP_TIMEZONE. Базы часовых поясов на сервере может не быть —
+// она встроена в бинарник (time/tzdata).
+func loadLocation() *time.Location {
+	name := getEnv("APP_TIMEZONE", "Asia/Bangkok")
+	loc, err := time.LoadLocation(name)
+	if err != nil {
+		panic("invalid APP_TIMEZONE " + name + ": " + err.Error())
+	}
+	return loc
 }
 
 // loadSessionSecret читает SESSION_SECRET. В production ключ обязателен;

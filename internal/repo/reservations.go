@@ -311,12 +311,8 @@ func (db *Repository) GetReservationsByCheckOut(ctx context.Context, date time.T
 	return reservations, rows.Err()
 }
 
-// GetBookingsForRooms загружает все бронирования для списка комнат
-// одним JOIN-запросом вместо N+1 запросов.
-func (db *Repository) GetBookingsForRooms(ctx context.Context, roomNumbers []string) ([]entities.Booking, error) {
-	runner := getRunner(ctx, db.PostgreSQL)
-
-	query := `
+// bookingSelect — бронь вместе с гостем и reservation_info (порядок колонок — как в readBookings).
+const bookingSelect = `
 		SELECT
 			r.id, r.room_number, r.guest_id, r.check_in, r.check_out, r.price,
 			r.cleaning_price, r.electricity_and_water_payment, r.adult, r.children,
@@ -326,11 +322,46 @@ func (db *Repository) GetBookingsForRooms(ctx context.Context, roomNumbers []str
 			ri.payment_on_checkin, ri.actual_check_in, ri.actual_check_out
 		FROM Reservations r
 		JOIN Guests g ON r.guest_id = g.guest_id
-		LEFT JOIN reservation_info ri ON r.id = ri.reservation_id
-		WHERE r.room_number = ANY($1)
-		ORDER BY r.check_in`
+		LEFT JOIN reservation_info ri ON r.id = ri.reservation_id`
 
-	rows, err := runner.QueryContext(ctx, query, pq.Array(roomNumbers))
+// GetBookingsForRooms загружает все бронирования для списка комнат
+// одним JOIN-запросом вместо N+1 запросов.
+func (db *Repository) GetBookingsForRooms(ctx context.Context, roomNumbers []string) ([]entities.Booking, error) {
+	runner := getRunner(ctx, db.PostgreSQL)
+	bookings, err := db.readBookings(ctx, runner, bookingSelect+`
+		WHERE r.room_number = ANY($1)
+		ORDER BY r.check_in`, pq.Array(roomNumbers))
+	if err != nil {
+		return nil, err
+	}
+	if err := db.attachStatusesToBookings(ctx, runner, bookings); err != nil {
+		return nil, err
+	}
+	return bookings, nil
+}
+
+// ReadBookingByReservationID возвращает бронь с гостем, reservation_info и активными статусами.
+// nil, если брони нет.
+func (db *Repository) ReadBookingByReservationID(ctx context.Context, reservationID int) (*entities.Booking, error) {
+	runner := getRunner(ctx, db.PostgreSQL)
+	bookings, err := db.readBookings(ctx, runner, bookingSelect+` WHERE r.id = $1`, reservationID)
+	if err != nil || len(bookings) == 0 {
+		return nil, err
+	}
+	if err := db.attachStatusesToBookings(ctx, runner, bookings); err != nil {
+		return nil, err
+	}
+	return &bookings[0], nil
+}
+
+// AttachStatuses подгружает активные статусы в переданные брони.
+func (db *Repository) AttachStatuses(ctx context.Context, bookings []entities.Booking) error {
+	return db.attachStatusesToBookings(ctx, getRunner(ctx, db.PostgreSQL), bookings)
+}
+
+// readBookings выполняет запрос на основе bookingSelect и сканирует брони.
+func (db *Repository) readBookings(ctx context.Context, runner queryer, query string, args ...any) ([]entities.Booking, error) {
+	rows, err := runner.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -375,15 +406,7 @@ func (db *Repository) GetBookingsForRooms(ctx context.Context, roomNumbers []str
 
 		bookings = append(bookings, b)
 	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-
-	if err := db.attachStatusesToBookings(ctx, runner, bookings); err != nil {
-		return nil, err
-	}
-
-	return bookings, nil
+	return bookings, rows.Err()
 }
 
 // attachStatusesToBookings одним запросом подгружает активные статусы для всех переданных броней

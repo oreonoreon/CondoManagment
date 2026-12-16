@@ -63,7 +63,8 @@ func main() {
 	serviceReservation := services.NewService(postgre, postgre, postgre, *serviceReservationInfo)
 	serviceSettings := services.NewServiceSettings(postgre)
 	serviceCleaning := services.NewServiceCleaning(postgre)
-	serviceStatus := services.NewServiceStatus(postgre)
+	serviceCheckIn := services.NewServiceCheckIn(postgre, postgre, confEnv.Location)
+	serviceStatus := services.NewServiceStatus(postgre, serviceCheckIn)
 
 	serviceTransaction := services.NewTransactionalService(serviceReservation, serviceCleaning, serviceReservationInfo, serviceStatus, postgre)
 
@@ -95,6 +96,7 @@ func main() {
 		servicesUsers,
 		serviceAccess,
 		serviceAdmin,
+		serviceCheckIn,
 		confEnv,
 	)
 

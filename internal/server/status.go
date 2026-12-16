@@ -2,6 +2,8 @@ package server
 
 import (
 	"awesomeProject/internal/entities"
+	"awesomeProject/internal/erro"
+	"errors"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"go.uber.org/zap"
@@ -88,6 +90,11 @@ func (h *Handle) ToggleReservationStatus(c *gin.Context) {
 
 	result, err := h.TransactionalService.ToggleReservationStatus(c.Request.Context(), reservationID, statusTypeID, userID)
 	if err != nil {
+		var e *erro.Err
+		if errors.As(err, &e) && e.Code == erro.CodeValidation {
+			c.JSON(http.StatusBadRequest, gin.H{"error": e.Message(), "message": e.Message()})
+			return
+		}
 		zap.L().Error("ToggleReservationStatus", zap.Error(err))
 		c.String(http.StatusInternalServerError, err.Error())
 		return

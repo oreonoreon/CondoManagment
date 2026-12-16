@@ -157,6 +157,8 @@ func Gin(h Handle) {
 		api.GET("/status-types", read, h.GetStatusTypes)
 		api.GET("/reservations/:id/statuses", read, h.GetReservationStatuses)
 		api.POST("/reservations/:id/statuses/:statusTypeId", write, h.ToggleReservationStatus)
+		api.POST("/reservations/:id/check-in", RequirePermission(entities.PermCheckInMark), h.MarkGuestCheckedIn)
+		api.GET("/reservations/:id/owner-messages", RequirePermission(entities.PermCheckInNotifyOwner), h.GetOwnerMessages)
 
 		// Админка
 		admin := api.Group("/admin")
@@ -204,9 +206,10 @@ type Handle struct {
 	*services.ServiceApartment
 	*services.ServiceBnB
 	*services.ServiceUsers
-	access *services.ServiceAccess // не встраиваем, чтобы не конфликтовали имена методов
-	admin  *services.ServiceAdmin
-	cfg    *config.ConfigEnv // добавляем поле конфига
+	access  *services.ServiceAccess // не встраиваем, чтобы не конфликтовали имена методов
+	admin   *services.ServiceAdmin
+	checkIn *services.ServiceCheckIn
+	cfg     *config.ConfigEnv // добавляем поле конфига
 }
 
 func NewHandle(
@@ -219,6 +222,7 @@ func NewHandle(
 	servicesUsers *services.ServiceUsers,
 	serviceAccess *services.ServiceAccess,
 	serviceAdmin *services.ServiceAdmin,
+	serviceCheckIn *services.ServiceCheckIn,
 	cfg *config.ConfigEnv) Handle {
 	return Handle{
 		serviceReservation,
@@ -230,6 +234,7 @@ func NewHandle(
 		servicesUsers,
 		serviceAccess,
 		serviceAdmin,
+		serviceCheckIn,
 		cfg,
 	}
 }

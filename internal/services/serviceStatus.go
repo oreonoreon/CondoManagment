@@ -9,6 +9,12 @@ import (
 
 type ServiceStatus struct {
 	storage StorageStatusRepo
+	guard   StatusGuard
+}
+
+// StatusGuard проверяет, можно ли включить статус брони (например, «Гость заехал» — не раньше дня заезда).
+type StatusGuard interface {
+	CheckStatusAllowed(ctx context.Context, reservationID, statusTypeID int) error
 }
 
 type StorageStatusRepo interface {
@@ -19,8 +25,8 @@ type StorageStatusRepo interface {
 	DeactivateReservationStatus(ctx context.Context, id int) (*entities.ReservationStatus, error)
 }
 
-func NewServiceStatus(storage StorageStatusRepo) *ServiceStatus {
-	return &ServiceStatus{storage: storage}
+func NewServiceStatus(storage StorageStatusRepo, guard StatusGuard) *ServiceStatus {
+	return &ServiceStatus{storage: storage, guard: guard}
 }
 
 // List возвращает справочник активных типов статусов (для чекбоксов/бейджей в UI).
@@ -59,6 +65,12 @@ func (s *ServiceStatus) Toggle(ctx context.Context, reservationID, statusTypeID 
 			return nil, err
 		}
 		return result, nil
+	}
+
+	if s.guard != nil {
+		if err := s.guard.CheckStatusAllowed(ctx, reservationID, statusTypeID); err != nil {
+			return nil, err
+		}
 	}
 
 	newStatus := entities.ReservationStatus{
