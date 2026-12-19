@@ -186,9 +186,9 @@ func TestOwnerMessagesRespectOwnerPermissions(t *testing.T) {
 	assert.Empty(t, messages[1].URL, "без телефона ссылки нет")
 }
 
-func TestOwnerIncomeIsRounded(t *testing.T) {
+func TestOwnerIncomeIsRoundedDown(t *testing.T) {
 	b := testBooking()
-	b.Reservation.Price = 12345 // 70% = 8641.5
+	b.Reservation.Price = 12347 // 70% = 8642.9
 	text := checkInMessageText(entities.ApartmentOwner{Permissions: entities.NewPermissions(entities.PermBookingFieldAll)}, *b)
 	assert.True(t, strings.HasSuffix(text, "\n70% 8642 бат ваш доход"), text)
 }

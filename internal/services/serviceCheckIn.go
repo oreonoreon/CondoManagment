@@ -6,7 +6,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"math"
 	"net/url"
 	"strconv"
 	"strings"
@@ -199,7 +198,7 @@ func checkInMessageText(owner entities.ApartmentOwner, b entities.Booking) strin
 		}
 	}
 	if can(entities.BookingFieldPrice) {
-		income := int(math.Round(float64(r.Price) * ownerSharePercent / 100))
+		income := r.Price * ownerSharePercent / 100 // целые баты, округление вниз
 		lines = append(lines, "", fmt.Sprintf("%d%% %d бат ваш доход", ownerSharePercent, income))
 	}
 	return strings.Join(lines, "\n")
