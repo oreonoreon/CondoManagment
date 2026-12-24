@@ -11,6 +11,10 @@ const (
 	PermCalendarRead       = "calendar.read"
 	PermCalendarWrite      = "calendar.write"
 	PermTodayRead          = "today.read"
+	// PermCheckInMark — кнопка «Гость заехал» во вкладке «Сегодня».
+	PermCheckInMark = "checkin.mark"
+	// PermCheckInNotifyOwner — после отметки «Гость заехал» открыть WhatsApp с сообщением собственнику.
+	PermCheckInNotifyOwner = "checkin.notify_owner"
 	PermCleaningManage     = "cleaning.manage"
 	PermReportsRead        = "reports.read"
 	PermUsersManage        = "users.manage"
@@ -125,6 +129,8 @@ func PermissionCatalog() []PermissionInfo {
 		{PermCalendarRead, "Просмотр календаря бронирований", "Календарь"},
 		{PermCalendarWrite, "Создание, изменение и удаление броней, статусов, депозитов", "Календарь"},
 		{PermTodayRead, "Вкладка «Сегодня»: заезды и выезды по дате", "Календарь"},
+		{PermCheckInMark, "Кнопка «Гость заехал» во вкладке «Сегодня» (не раньше дня заезда)", "Календарь"},
+		{PermCheckInNotifyOwner, "Сообщение собственнику в WhatsApp после отметки «Гость заехал»", "Календарь"},
 		{PermCleaningManage, "Уборки (по любым комнатам)", "Календарь"},
 		{PermReportsRead, "Отчёты", "Календарь"},
 		{PermToolsUse, "Excel-синхронизация и парсер Airbnb", "Инструменты"},
