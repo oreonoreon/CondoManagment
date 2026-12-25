@@ -51,6 +51,7 @@ const (
 	BookingFieldPriceForNight    = "price_for_night"
 	BookingFieldReservationInfo  = "reservation_info"
 	BookingFieldStatuses         = "statuses"
+	BookingFieldSettlement       = "settlement"
 )
 
 // Permissions — набор прав роли.
@@ -166,6 +167,7 @@ var bookingFieldInfo = []struct{ field, description string }{
 	{BookingFieldDescription, "Описание брони"},
 	{BookingFieldReservationInfo, "Депозит, предоплата, фактические заезд и выезд"},
 	{BookingFieldStatuses, "Статусы брони"},
+	{BookingFieldSettlement, "Комиссия агента, переезд и сумма к оплате"},
 }
 
 // IsKnownPermission — право есть в PermissionCatalog.

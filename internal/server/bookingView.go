@@ -33,6 +33,7 @@ var bookingFieldKeys = map[string][]string{
 	entities.BookingFieldPriceForNight:    {"price_for_night"},
 	entities.BookingFieldReservationInfo:  {"reservation_info"},
 	entities.BookingFieldStatuses:         {"statuses"},
+	entities.BookingFieldSettlement:       {"settlement"},
 }
 
 // allowedBookingKeys возвращает JSON-ключи брони, разрешённые правами.

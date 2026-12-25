@@ -33,7 +33,9 @@ type StorageReservation interface {
 	GetReservationsByCheckIn(ctx context.Context, date time.Time) ([]entities.Reservation, error)
 	GetReservationsByCheckOut(ctx context.Context, date time.Time) ([]entities.Reservation, error)
 	GetBookingsForRooms(ctx context.Context, roomNumbers []string) ([]entities.Booking, error)
-	AttachStatuses(ctx context.Context, bookings []entities.Booking) error
+	AttachDetails(ctx context.Context, bookings []entities.Booking) error
+	ReadBookingByReservationID(ctx context.Context, reservationID int) (*entities.Booking, error)
+	SaveSettlement(ctx context.Context, reservationID int, s entities.Settlement) error
 }
 
 type StorageGuest interface {
@@ -140,7 +142,7 @@ func (s *Service) UpdateBooking(ctx context.Context, booking entities.Booking) (
 		ReservationInfo: *updateReservationInfo,
 	}
 
-	return &b, nil
+	return s.withDetails(ctx, b, booking.Settlement)
 }
 
 func (s *Service) DeleteReservation(ctx context.Context, id int) (*entities.Reservation, error) {
@@ -181,7 +183,7 @@ func (s *Service) CreateBooking(ctx context.Context, booking entities.Booking) (
 	}
 
 	b := entities.Booking{Guest: *guest, Reservation: *reservation, ReservationInfo: *info}
-	return &b, nil
+	return s.withDetails(ctx, b, booking.Settlement)
 }
 
 func (s *Service) CreateReservation(ctx context.Context, reservation entities.Reservation) (*entities.Reservation, error) {
@@ -554,8 +556,8 @@ func (s *Service) buildBookingsFromReservationInfos(ctx context.Context, infos [
 
 		bookings = append(bookings, entities.Booking{Guest: *guest, Reservation: *r, ReservationInfo: ri})
 	}
-	// статусы нужны вкладке «Сегодня» (кнопка «Гость заехал»)
-	if err := s.storageReservation.AttachStatuses(ctx, bookings); err != nil {
+	// статусы и расчёт нужны вкладке «Сегодня»
+	if err := s.storageReservation.AttachDetails(ctx, bookings); err != nil {
 		return nil, err
 	}
 	return bookings, nil

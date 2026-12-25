@@ -25,6 +25,7 @@ func fullBooking() entities.Booking {
 		},
 		ReservationInfo: entities.ReservationInfo{ID: 1, ReservationID: 7, Deposit: 100},
 		Statuses:        []entities.ReservationStatus{{ID: 1}},
+		Settlement:      &entities.Settlement{Commission: 500},
 	}
 }
 

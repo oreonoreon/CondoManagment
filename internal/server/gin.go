@@ -249,12 +249,12 @@ func (h *Handle) UpdateBooking(c *gin.Context) {
 		return
 	}
 	// проверяем и текущий апартамент брони, и тот, на который её переносят
-	if !h.requireReservation(c, request.Reservation.Oid) || !h.requireRooms(c, request.Reservation.RoomNumber) {
+	if !h.requireReservation(c, request.Reservation.Oid) || !h.requireRooms(c, request.Reservation.RoomNumber) || !h.checkSettlementRequest(c, request) {
 		return
 	}
 	booking, err := h.TransactionalService.UpdateBooking(c.Request.Context(), *request)
 	if err != nil {
-		c.String(http.StatusInternalServerError, err.Error())
+		bookingSaveError(c, err)
 		return
 	}
 
@@ -293,13 +293,13 @@ func (h *Handle) CreateBookingPost(c *gin.Context) {
 		c.String(http.StatusBadRequest, err.Error())
 		return
 	}
-	if !h.requireRooms(c, request.Reservation.RoomNumber) {
+	if !h.requireRooms(c, request.Reservation.RoomNumber) || !h.checkSettlementRequest(c, request) {
 		return
 	}
 
 	booking, err := h.TransactionalService.CreateBooking(c.Request.Context(), *request)
 	if err != nil {
-		c.String(http.StatusInternalServerError, err.Error())
+		bookingSaveError(c, err)
 		return
 	}
 

@@ -334,7 +334,7 @@ func (db *Repository) GetBookingsForRooms(ctx context.Context, roomNumbers []str
 	if err != nil {
 		return nil, err
 	}
-	if err := db.attachStatusesToBookings(ctx, runner, bookings); err != nil {
+	if err := db.attachDetails(ctx, runner, bookings); err != nil {
 		return nil, err
 	}
 	return bookings, nil
@@ -348,15 +348,22 @@ func (db *Repository) ReadBookingByReservationID(ctx context.Context, reservatio
 	if err != nil || len(bookings) == 0 {
 		return nil, err
 	}
-	if err := db.attachStatusesToBookings(ctx, runner, bookings); err != nil {
+	if err := db.attachDetails(ctx, runner, bookings); err != nil {
 		return nil, err
 	}
 	return &bookings[0], nil
 }
 
-// AttachStatuses подгружает активные статусы в переданные брони.
-func (db *Repository) AttachStatuses(ctx context.Context, bookings []entities.Booking) error {
-	return db.attachStatusesToBookings(ctx, getRunner(ctx, db.PostgreSQL), bookings)
+// AttachDetails подгружает в переданные брони активные статусы и расчёт с гостем.
+func (db *Repository) AttachDetails(ctx context.Context, bookings []entities.Booking) error {
+	return db.attachDetails(ctx, getRunner(ctx, db.PostgreSQL), bookings)
+}
+
+func (db *Repository) attachDetails(ctx context.Context, runner queryer, bookings []entities.Booking) error {
+	if err := db.attachStatusesToBookings(ctx, runner, bookings); err != nil {
+		return err
+	}
+	return db.attachSettlementsToBookings(ctx, runner, bookings)
 }
 
 // readBookings выполняет запрос на основе bookingSelect и сканирует брони.
